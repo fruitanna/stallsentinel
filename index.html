@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StallSentinel — Hire the agent that chases stalled work</title>
+<meta name="description" content="StallSentinel scans your project board, ranks what is stalling and why (point by point), and drafts the awkward chase-up message for you. No login. Try it on the demo board or paste your own tasks.">
+<meta property="og:title" content="StallSentinel — the agent that chases stalled work">
+<meta property="og:description" content="Paste 5 tasks, get a ranked chase list + copy-ready nudges in 30 seconds. Data never leaves your tab.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a101f">
+<style>
+/* Design: "night-watch log" — deep night blue, lantern amber, sentinel teal.
+   Serif display for the voice, sans for work, mono only for scores.
+   The one memorable object: The Quiet List, live in the hero. */
+:root{--bg:#0a101f;--panel:#111b2e;--panel2:#16233c;--ink:#eef2f8;--muted:#9fb0c7;--line:#243453;
+--crit:#ff5d5d;--risk:#ffb84d;--watch:#ffd94d;--ok:#4ade80;--accent:#5eead4;--lantern:#f5b84c;--pink:#f472b6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background:radial-gradient(1000px 480px at 85% -10%,#274a73 0,var(--bg) 55%),
+radial-gradient(700px 380px at -10% 30%,#14263f 0,transparent 60%);color:var(--ink)}
+a{color:var(--accent)} .wrap{max-width:1120px;margin:0 auto;padding:24px 20px 72px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.02em;font-size:20px}.logo span{color:var(--accent)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);font-size:13px}
+:focus-visible{outline:3px solid var(--lantern);outline-offset:2px;border-radius:6px}
+/* hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center;margin-top:34px}
+.hero>*,.grid>*{min-width:0}
+@media(max-width:860px){.hero{grid-template-columns:1fr;gap:20px}}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(34px,5.6vw,54px);line-height:1.08;margin:0 0 14px}
+h1 .u{box-shadow:inset 0 -0.32em 0 rgba(245,184,76,.45)}
+.sub{font-size:18px;color:var(--muted);line-height:1.55;margin:0;max-width:34em}
+.sub b{color:var(--ink)}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 10px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:11px 18px;font-weight:600;min-height:44px}
+button:hover{border-color:var(--accent)} button.primary{background:var(--accent);color:#06251f;border-color:transparent}
+button.lantern{background:var(--lantern);color:#2a1a02;border-color:transparent}
+button.ghost{background:transparent;color:var(--muted)}
+.trust{color:var(--muted);font-size:13px;margin:0}
+/* The Quiet List — hero live card */
+.quiet{background:linear-gradient(180deg,#182847,#101a2e);border:1px solid #35507e;border-radius:18px;padding:18px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+.quiet h2{font-family:Georgia,serif;font-size:21px;margin:0}
+.quiet .when{color:var(--lantern);font-size:13px;margin:2px 0 12px}
+.qrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;background:rgba(10,16,31,.55)}
+.qrow .qs{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:20px;flex:0 0 46px;text-align:center}
+.qrow .qt{flex:1;min-width:0}.qrow .qt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .qt span{color:var(--muted);font-size:13px}
+.quiet .foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.quiet .foot button{flex:1}
+/* 3 steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:28px 0 4px}
+@media(max-width:700px){.steps{grid-template-columns:1fr}}
+.step{border-top:3px solid var(--line);padding:12px 2px 0}
+.step b{font-family:Georgia,serif;font-size:17px}.step p{color:var(--muted);margin:5px 0 0;line-height:1.5;font-size:14px}
+.step .n{color:var(--lantern);font-family:ui-monospace,monospace;font-weight:700;margin-right:8px}
+/* stats + cards */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat b{font-size:30px;display:block}.stat span{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card h2{margin:0 0 6px;font-size:21px}.card p.hint{color:var(--muted);margin:0 0 14px;line-height:1.5;font-size:14px}
+.issue{display:flex;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--panel2);cursor:pointer;text-align:left;width:100%}
+.issue:hover,.issue.sel{border-color:var(--accent)}
+.score{flex:0 0 58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;border:3px solid var(--ok);font-family:ui-monospace,Menlo,monospace}
+.score.critical{border-color:var(--crit);color:var(--crit)}.score.at-risk{border-color:var(--risk);color:var(--risk)}
+.score.watch{border-color:var(--watch);color:var(--watch)}.score.healthy{color:var(--ok)}
+.issue h3{margin:0 0 4px;font-size:16px}.meta{color:var(--muted);font-size:13px}
+.chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.band{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.band.critical{color:var(--crit)}.band.at-risk{color:var(--risk)}.band.watch{color:var(--watch)}.band.healthy{color:var(--ok)}
+textarea,input,select{width:100%;background:#0d1626;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:11px 12px;font:inherit;font-size:16px}
+textarea{min-height:118px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+label{font-size:13px;color:var(--muted);display:block;margin:12px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.nudge{background:#0d1626;border:1px dashed var(--accent);border-radius:14px;padding:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.seg{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.seg button{padding:8px 14px}.seg button.on{background:var(--accent);color:#06251f}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto}
+.msg{padding:11px 14px;border-radius:14px;line-height:1.55;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{background:#1e3a5f;align-self:flex-end;max-width:88%}
+.msg.agent{background:#0d1626;border:1px solid var(--line);align-self:flex-start;max-width:94%}
+.ask{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ask button{font-size:13px;padding:8px 12px}
+.bar{height:8px;background:#0d1626;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.wrow{display:grid;grid-template-columns:110px 1fr 86px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+ul.tight{margin:8px 0;padding-left:20px;line-height:1.65;color:var(--muted)}ul.tight b{color:var(--ink)}
+/* evidence + progress */
+.evidence{border:1px dashed var(--lantern)}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.evslot{border:1px solid var(--line);border-radius:14px;padding:14px;background:#0d1626;color:var(--muted);font-size:14px;line-height:1.55}
+.evslot b{color:var(--ink);display:block;margin-bottom:4px}
+.bigzero{font-family:Georgia,serif;font-size:44px;color:var(--lantern);line-height:1}
+.log{border-left:3px solid var(--accent);padding-left:16px}.log div{margin-bottom:14px}.log b{color:var(--accent)}
+.log .pending{border-left-color:var(--lantern)}.log div.pending b{color:var(--lantern)}
+.slotline{color:var(--muted)} .slotline b{color:var(--ink)}
+footer{color:var(--muted);font-size:13px;line-height:1.7;margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--accent);color:#06251f;font-weight:700;padding:11px 20px;border-radius:999px;display:none;z-index:30;max-width:92vw;text-align:center}
+/* mobile sticky actions */
+.stickybar{display:none}
+@media(max-width:700px){
+ .wrap{padding:18px 14px 110px}
+ .stats{grid-template-columns:1fr 1fr}.stat b{font-size:25px}
+ .card{padding:16px}.issue{gap:10px;padding:12px}.score{flex-basis:50px;height:50px;font-size:17px}
+ .cta button{flex:1 1 100%}
+ .stickybar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:20;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(10,16,31,.94);
+  border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+ .stickybar button{flex:1;padding:11px 6px;font-size:14px}
+ .toast{bottom:86px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body><div class="wrap">
+<nav><div class="logo">🛷 Stall<span>Sentinel</span></div>
+<div class="pill">Merry Shipmas · Fetch.ai “Get your agent hired” · no login</div></nav>
+
+<header class="hero">
+<div>
+<h1>Some work doesn’t fail loudly. <span class="u">It just goes quiet.</span></h1>
+<p class="sub">StallSentinel is the agent you hire to notice. It scans a project board, ranks what is stalling and <b>exactly why, point by point</b>, then drafts the awkward chase-up message — so you don’t have to write it.</p>
+<div class="cta">
+<button class="primary" onclick="go('scan')">▶ See the demo scan</button>
+<button class="lantern" onclick="go('own')">Paste my own tasks — 30s</button>
+</div>
+<p class="trust">No login · runs 100% in your browser · your tasks never leave this tab · it never sends anything itself</p>
+</div>
+<aside class="quiet" aria-label="The Quiet List: top stalled tasks right now">
+<h2>🏮 The Quiet List</h2>
+<p class="when" id="quietWhen">Tonight’s watch — the three tasks going quietest, live from the board below.</p>
+<div id="heroTop"></div>
+<div class="foot">
+<button class="primary" onclick="copyText(chaseText(),'Chase list copied ✓')">Copy chase list</button>
+<button onclick="shareScan()">Share scan</button>
+</div>
+</aside>
+</header>
+
+<div class="steps" aria-label="How it works">
+<div class="step"><b><span class="n">1</span>Scan</b><p>Demo board, or paste your own tasks one per line. Instant, local, no account.</p></div>
+<div class="step"><b><span class="n">2</span>See why</b><p>Every task gets a 0–100 risk score with each point explained — overdue, stale, blocked, unassigned. No black box.</p></div>
+<div class="step"><b><span class="n">3</span>Copy the nudge</b><p>Gentle, firm or escalation — the uncomfortable message, written. You review, you send.</p></div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="grid">
+<div>
+<section class="card" id="scan"><h2>🚨 Stall scan — ranked by risk</h2>
+<p class="hint">Deterministic 0–100 score: overdue +35…50 · stale ≥7d +20 / ≥14d +30 · blocked +20 · unassigned +15 (+10 if high priority) · Highest +15 / High +10 · due ≤2d +15. Tap any task to draft its nudge.</p>
+<div id="issues"></div></section>
+
+<section class="card" id="own"><h2>📋 Try it on your own board (30 seconds)</h2>
+<p class="hint">One task per line: <code>Title | assignee (blank = unassigned) | due in days (negative = overdue) | priority | status | idle days | blocked by</code>. Only the title is required — the rest can be left blank. Runs locally; nothing is uploaded.</p>
+<p class="hint" style="margin-top:8px">No board handy? Load a preset — each is a board shape people actually stall on:</p>
+<div class="row" style="margin-top:8px">
+<button onclick="loadExample('github')">🐙 GitHub issues</button>
+<button onclick="loadExample('notion')">📓 Notion tasks</button>
+<button onclick="loadExample('linear')">📐 Linear tickets</button></div>
+<textarea id="paste" spellcheck="false" aria-label="Paste your tasks, one per line">Ship Christmas landing page | Maya | -3 | Highest | In Progress | 9 |
+Fix payment webhook retries |  | 1 | High | To Do | 2 |
+Legal review of DPA | Tom | 12 | Medium | To Do | 16 |
+Launch email campaign | Priya | 4 | High | In Progress | 1 | Legal review of DPA
+Update help-center screenshots | Leo | 20 | Low | To Do | 0 |</textarea>
+<div class="row" style="margin-top:12px">
+<button class="primary" onclick="importPaste()">Scan my tasks</button>
+<button onclick="loadSeed()">↺ Back to demo board</button></div>
+<p class="hint" id="importMsg" style="margin-top:10px" aria-live="polite"></p></section>
+
+<section class="card"><h2>🗓️ Standup digest</h2><div id="digest"></div>
+<div class="row" style="margin-top:12px">
+<button onclick="copyText(digestText(),'Digest copied ✓')">Copy digest</button>
+<button onclick="downloadReport()">⬇ Download full report (.md)</button></div></section>
+</div>
+
+<div>
+<section class="card" id="detail"><h2>✉️ The nudge it drafts for you</h2>
+<p class="hint">The uncomfortable part, written. Pick a tone, copy, send. StallSentinel never sends anything itself.</p>
+<div id="detailBody"></div>
+<div class="seg" id="tones">
+<button data-tone="gentle" class="on" onclick="setTone('gentle')">Gentle</button>
+<button data-tone="firm" onclick="setTone('firm')">Firm</button>
+<button data-tone="escalation" onclick="setTone('escalation')">Escalation</button></div>
+<div class="nudge" id="nudge"></div>
+<div class="row" style="margin-top:12px"><button class="primary" onclick="copyText(document.getElementById('nudge').textContent,'Nudge copied ✓')">Copy nudge</button>
+<button onclick="shareScan()">Share scan</button></div>
+<div class="row" style="margin-top:10px"><button onclick="copyShareLink()">🔗 Copy link to this board</button>
+<button onclick="copyText(summaryText(),'Summary copied ✓')">Copy scan summary</button></div>
+<p class="hint" style="margin-top:10px">The board link encodes the tasks in the URL itself — whoever opens it sees the same scan. Only share boards you’re happy to show.</p></section>
+
+<section class="card" id="agent"><h2>🤖 Ask StallSentinel</h2>
+<p class="hint">Same deterministic engine, conversational surface — this is the workflow the Fetch.ai / ASI:One agent runs (Agentverse registration in progress; this page is the public live demo).</p>
+<div class="chat" id="chat"></div>
+<div class="ask">
+<button onclick="ask('What is most at risk?')">What’s most at risk?</button>
+<button onclick="ask('Who is overloaded?')">Who is overloaded?</button>
+<button onclick="ask('What should I chase today?')">What should I chase today?</button>
+<button onclick="ask('Give me the standup digest')">Standup digest</button></div>
+<div class="row"><input id="q" placeholder="Ask about risk, blockers, workload…" aria-label="Ask StallSentinel" onkeydown="if(event.key==='Enter')ask(this.value)">
+<button class="primary" style="flex:0 0 92px" onclick="ask(document.getElementById('q').value)">Ask</button></div></section>
+
+<section class="card"><h2>⚖️ Workload balance</h2><div id="workload"></div></section>
+</div></div>
+
+<section class="card evidence" id="evidence"><h2>🧾 Real-user evidence — honestly, so far</h2>
+<p class="hint">Judges ask for real outside users, so here is the ledger, un-inflated. Peer builders testing each other don’t count as outside users, and we won’t pretend they do. When someone outside the event runs their own board through this, their (permissioned) words land in the slots below.</p>
+<div class="evgrid">
+<div class="evslot"><span class="bigzero" id="evCount">0</span><b>outside users logged yet</b>Be the first: paste 3–5 of your real tasks above, then tell us if the ranking matched your gut.</div>
+<div class="evslot"><b>Slot 1 — first outside tester</b><span class="slotline">Who: <b>awaiting</b> · Ran: <b>—</b><br>Verbatim: <b>“—”</b> · Date: <b>—</b></span></div>
+<div class="evslot"><b>Slot 2 — second outside tester</b><span class="slotline">Who: <b>awaiting</b> · Ran: <b>—</b><br>Verbatim: <b>“—”</b> · Date: <b>—</b></span></div>
+</div>
+<p class="hint"><b style="color:var(--ink)">2-minute test:</b> ① tap the top Quiet List task ② flip the nudge tone ③ paste 3 of your own tasks. Then answer three questions — the button copies a ready-to-send note:</p>
+<label for="fbBelieve">Was the ranking believable?</label>
+<select id="fbBelieve"><option>Yes — top task matched my gut</option><option>Mostly — one ranking surprised me</option><option>No — ranking felt wrong</option><option>Only tried the demo board</option></select>
+<label for="fbStuck">Where did you hesitate or get stuck? (one line)</label>
+<input id="fbStuck" placeholder="e.g. wasn’t sure what “idle days” meant">
+<label for="fbMonday">What would make you use this on Monday morning? (one line)</label>
+<input id="fbMonday" placeholder="e.g. Jira import / Slack digest / nothing, because…">
+<p class="hint" style="margin-top:12px"><b style="color:var(--ink)">Tried it on your own tasks?</b> Reply with the one thing that was most useful — or screenshot your Stall Score card / Quiet List and show us. One honest line beats ten polite ones, and it goes in the ledger above (with your permission).</p>
+<div class="row" style="margin-top:14px">
+<button class="lantern" onclick="copyText(feedbackText(),'Feedback note copied — paste it to us ✓')">Copy my feedback note</button>
+<button onclick="copyText(feedbackAskText(),'Feedback request copied ✓')">Copy the ask (to recruit testers)</button></div>
+</section>
+
+<section class="card"><h2>🎄 Built in the open, this week</h2>
+<p class="hint">Progress is the point of Shipmas, so the whole arc is on the page — including the part that hasn’t happened yet.</p>
+<div class="log">
+<div><b>v0.1 — starting point.</b> A deterministic Jira risk engine (Forge/MCP prototype): scores and factors, but nothing a human could just open.</div>
+<div><b>v0.2 — public live demo.</b> No-login board scan, paste-your-own-tasks import, standup digest, workload view.</div>
+<div><b>v0.3 — the hireable agent.</b> Conversational surface + copy-ready nudges in three tones; Fetch.ai Agentverse / ASI:One registration next.</div>
+<div><b>v0.4 — this polish.</b> The Quiet List in the hero (top risks in the first screen), shareable board links, downloadable report, honest evidence ledger above, mobile action bar.</div>
+<div class="pending"><b>v1.0 — after peer feedback (2/2/1).</b> <span id="feedbackChange">Reserved slot, filled only with real feedback: <span class="slotline">testers said <b>“—”</b> → we changed <b>—</b> → now <b>—</b>.</span> Nothing here is pre-written praise; if feedback hasn’t landed yet, this slot says so.</span></div>
+</div></section>
+
+<footer>StallSentinel · Merry Shipmas 2026 (NERDCONF) · Fetch.ai Main Challenge “Get your agent hired”.
+Demo board is seed data with dates relative to today, so the scan is always live. Scoring is deterministic and explainable — every point is listed on the card.
+Built by Pepper Builds. Feedback welcome: what confused you, what you’d chase first, what’s missing.
+Open source: <a href="https://github.com/fruitanna/stallsentinel" style="color:inherit">github.com/fruitanna/stallsentinel</a> — tell us if the ranking was believable in <a href="https://github.com/fruitanna/stallsentinel/discussions" style="color:inherit">Discussions</a>.</footer>
+</div>
+
+<div class="stickybar" aria-label="Quick actions">
+<button onclick="go('scan')">🚨 Scan</button>
+<button class="lantern" onclick="go('own')">My tasks</button>
+<button class="primary" onclick="copyText(chaseText(),'Chase list copied ✓')">Copy chase list</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite">Copied ✓</div>
+
+<script>
+const DAY=864e5, now=()=>new Date();
+let tone='gentle', selected=null, board=[], boardSource='demo';
+const go=id=>document.getElementById(id).scrollIntoView({behavior:'smooth'});
+function seed(){const t=now();const d=n=>new Date(t.getTime()+n*DAY).toISOString();
+return [
+{key:'KAN-1',summary:'Migrate billing DB to new cluster',status:'In Progress',cat:'indeterminate',priority:'Highest',assignee:'',due:d(-5),updated:d(-9),blockedBy:[]},
+{key:'KAN-2',summary:'Fix checkout timeout on mobile',status:'In Progress',cat:'indeterminate',priority:'High',assignee:'Maya',due:d(-2),updated:d(-1),blockedBy:[]},
+{key:'KAN-3',summary:'Vendor API keys rotation',status:'To Do',cat:'new',priority:'High',assignee:'',due:d(1),updated:d(-3),blockedBy:[]},
+{key:'KAN-4',summary:'Payment gateway upgrade',status:'In Progress',cat:'indeterminate',priority:'Medium',assignee:'Maya',due:d(10),updated:d(-8),blockedBy:['KAN-5']},
+{key:'KAN-5',summary:'Legal review of gateway contract',status:'To Do',cat:'new',priority:'Medium',assignee:'Tom',due:d(14),updated:d(-16),blockedBy:[]},
+{key:'KAN-6',summary:'Rewrite onboarding emails',status:'In Progress',cat:'indeterminate',priority:'Low',assignee:'Priya',due:null,updated:d(-4),blockedBy:[]},
+{key:'KAN-7',summary:'Update README screenshots',status:'To Do',cat:'new',priority:'Low',assignee:'Leo',due:d(21),updated:d(-1),blockedBy:[]},
+{key:'KAN-8',summary:'Ship dark mode toggle',status:'Done',cat:'done',priority:'Medium',assignee:'Leo',due:d(-1),updated:d(0),blockedBy:[]},
+{key:'KAN-9',summary:'Investigate flaky CI on main',status:'In Progress',cat:'indeterminate',priority:'High',assignee:'Maya',due:d(3),updated:d(0),blockedBy:[]},
+{key:'KAN-10',summary:'Audit S3 bucket policies',status:'To Do',cat:'new',priority:'Highest',assignee:'',due:d(1),updated:d(-2),blockedBy:[]}];}
+function score(it){if(it.cat==='done')return{score:0,band:'done',factors:[]};
+const f=[],add=(p,r)=>f.push({p,r}),t=now();
+if(it.due){const od=Math.floor((t-Date.parse(it.due))/DAY);
+ if(od>0)add(35+Math.min(15,od),`overdue by ${od} day(s)`);
+ else if(od>=-2)add(15,`due within ${Math.abs(od)} day(s)`);}
+else if(it.cat==='indeterminate')add(5,'in progress with no due date');
+const idle=Math.floor((t-Date.parse(it.updated))/DAY);
+if(idle>=7)add(idle>=14?30:20,`no update for ${idle} day(s)`);
+const pr=(it.priority||'').toLowerCase();
+if(!it.assignee){add(15,'unassigned');if(pr==='highest'||pr==='high')add(10,'unassigned despite high priority');}
+if(pr==='highest')add(15,'highest priority');else if(pr==='high')add(10,'high priority');
+if(it.blockedBy&&it.blockedBy.length)add(20,`blocked by ${it.blockedBy.join(', ')}`);
+const s=Math.min(100,f.reduce((a,x)=>a+x.p,0));
+return{score:s,band:s>=60?'critical':s>=35?'at-risk':s>=15?'watch':'healthy',factors:f};}
+const ranked=()=>board.map(it=>({...it,...score(it)})).filter(i=>i.band!=='done').sort((a,b)=>b.score-a.score);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bandColor={critical:'var(--crit)','at-risk':'var(--risk)',watch:'var(--watch)',healthy:'var(--ok)'};
+function render(){const r=ranked();if(!selected||!r.find(i=>i.key===selected))selected=r[0]?.key;
+const crit=r.filter(i=>i.band==='critical').length,risk=r.filter(i=>i.band==='at-risk').length,
+un=r.filter(i=>!i.assignee).length,blocked=r.filter(i=>i.blockedBy?.length).length;
+document.getElementById('stats').innerHTML=
+[[r.length,'open tasks scanned'],[crit,'🔴 critical (≥60)'],[risk,'🟠 at-risk (35–59)'],[un,'👻 unassigned'],[blocked,'🧱 blocked']]
+.map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+document.getElementById('heroTop').innerHTML=r.slice(0,3).map(i=>`
+<button class="qrow" onclick="select('${i.key}');go('detail')" aria-label="${esc(i.key)} ${esc(i.summary)}, risk ${i.score} of 100">
+<span class="qs" style="color:${bandColor[i.band]}">${i.score}</span>
+<span class="qt"><b>${esc(i.summary)}</b><span>${esc(i.key)} · ${i.assignee?esc(i.assignee):'👻 unassigned'} · ${i.factors[0]?esc(i.factors[0].r):'no risk factors'}</span></span>
+<span class="band ${i.band}">${i.band}</span></button>`).join('')
+||'<p class="hint">Nothing open. Suspiciously healthy. 🎉</p>';
+document.getElementById('quietWhen').textContent=
+`${boardSource==='demo'?'Demo board':'Your board'} · ${crit} critical · ${un} unassigned · tap one to draft its nudge.`;
+document.getElementById('issues').innerHTML=r.map(i=>`
+<button class="issue ${i.key===selected?'sel':''}" onclick="select('${i.key}')">
+<div class="score ${i.band}">${i.score}</div><div>
+<h3>${esc(i.key)} · ${esc(i.summary)} <span class="band ${i.band}">${i.band}</span></h3>
+<div class="meta">${esc(i.status)} · ${esc(i.priority)} priority · ${i.assignee?esc(i.assignee):'<b>Unassigned</b>'}${i.due?' · due '+i.due.slice(0,10):' · no due date'}</div>
+<div class="chips">${i.factors.length?i.factors.map(x=>`<span class="chip">+${x.p} ${esc(x.r)}</span>`).join(''):'<span class="chip">no risk factors</span>'}</div>
+</div></button>`).join('')||'<p class="hint">Nothing open. Suspiciously healthy. 🎉</p>';
+renderDetail();renderDigest();renderWorkload();}
+function cur(){return ranked().find(i=>i.key===selected)}
+function select(k){selected=k;render()}
+function actions(i){const t=i.factors.map(x=>x.r).join('; '),a=[];
+if(/blocked/.test(t))a.push('Chase the blocking task owner, or re-sequence work around it.');
+if(/overdue/.test(t))a.push('Re-plan the due date explicitly, or split the task so part can ship.');
+if(/no update/.test(t))a.push('Ask for a status update today; if stuck, pair or reassign.');
+if(/unassigned/.test(t))a.push('Assign an owner before the next standup.');
+if(/no due date/.test(t))a.push('Set a due date so slippage becomes visible early.');
+return a.length?a:['No action needed; keep monitoring.'];}
+function nudgeText(i){const who=i.assignee||'team',why=i.factors.map(x=>x.r).join('; ')||'no risk factors';
+if(tone==='gentle')return `Hi ${who} 👋 Quick check-in on ${i.key} (“${i.summary}”). StallSentinel flagged it ${i.score}/100 (${i.band}) — ${why}. Could you post a short update on status, blockers, and whether the due date still holds? Happy to help unblock. Thanks!`;
+if(tone==='firm')return `Hi ${who} — ${i.key} (“${i.summary}”) needs attention today. Risk ${i.score}/100 (${i.band}): ${why}. Please reply with: current status, the blocker (if any), and a committed date. If it can't land, say so now so we can re-plan.`;
+return `⚠ Escalation: ${i.key} “${i.summary}” is ${i.band} at ${i.score}/100 (${why}). Owner: ${i.assignee||'UNASSIGNED — needs an owner now'}. Next step: ${actions(i)[0]} Please confirm owner + date in this thread today.`;}
+function renderDetail(){const i=cur();if(!i){document.getElementById('nudge').textContent='';return}
+document.getElementById('detailBody').innerHTML=`<p style="margin:0 0 6px"><b>${esc(i.key)} · ${esc(i.summary)}</b>
+<span class="band ${i.band}">${i.band} ${i.score}/100</span></p>
+<ul class="tight">${actions(i).map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`;
+document.getElementById('nudge').textContent=nudgeText(i);}
+function setTone(t){tone=t;document.querySelectorAll('#tones button').forEach(b=>b.classList.toggle('on',b.dataset.tone===t));renderDetail()}
+function renderDigest(){const r=ranked(),t=now();
+const moved=r.filter(i=>(t-Date.parse(i.updated))/DAY<1),quiet=r.filter(i=>i.cat==='indeterminate'&&(t-Date.parse(i.updated))/DAY>=7);
+document.getElementById('digest').innerHTML=
+`<p class="hint" style="margin-bottom:6px"><b style="color:var(--ink)">Moved in last 24h (${moved.length}):</b> ${moved.map(i=>esc(i.key)+' '+esc(i.summary)).join(' · ')||'nothing — that itself is a signal.'}</p>
+<p class="hint" style="margin-bottom:6px"><b style="color:var(--ink)">In progress but quiet ≥7d (${quiet.length}):</b> ${quiet.map(i=>esc(i.key)+' ('+esc(i.assignee||'unassigned')+')').join(' · ')||'none.'}</p>
+<p class="hint"><b style="color:var(--ink)">Chase first:</b> ${r.slice(0,3).map(i=>`${esc(i.key)} ${i.score}/100`).join(' → ')}</p>`;}
+function digestText(){const r=ranked(),t=now();
+const moved=r.filter(i=>(t-Date.parse(i.updated))/DAY<1),quiet=r.filter(i=>i.cat==='indeterminate'&&(t-Date.parse(i.updated))/DAY>=7);
+return `Standup digest — StallSentinel\nMoved in last 24h (${moved.length}): ${moved.map(i=>i.key+' '+i.summary).join(' · ')||'nothing'}\nIn progress but quiet ≥7d (${quiet.length}): ${quiet.map(i=>i.key+' ('+(i.assignee||'unassigned')+')').join(' · ')||'none'}\nChase first: ${r.slice(0,3).map(i=>`${i.key} ${i.score}/100`).join(' → ')}`;}
+function renderWorkload(){const open=board.filter(i=>i.cat!=='done'),m={};let un=0;
+open.forEach(i=>{if(!i.assignee)un++;else m[i.assignee]=(m[i.assignee]||0)+1});
+const rows=Object.entries(m).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...rows.map(r=>r[1]));
+document.getElementById('workload').innerHTML=rows.map(([n,c])=>
+`<div class="wrow"><span>${esc(n)}</span><div class="bar"><i style="width:${c/max*100}%"></i></div><span>${c} open</span></div>`).join('')
++`<p class="hint" style="margin-top:10px">👻 ${un} unassigned — invisible work is the riskiest kind.${rows.length&&rows[0][1]/Math.max(1,open.length-un)>=0.5?` ⚠ ${esc(rows[0][0])} holds ${Math.round(rows[0][1]/Math.max(1,open.length-un)*100)}% of assigned work: concentration risk.`:''}</p>`;}
+function parseLines(text){const t=now(),d=n=>new Date(t.getTime()+n*DAY).toISOString();
+return text.split('\n').map(s=>s.trim()).filter(Boolean).map((ln,idx)=>{const p=ln.split('|').map(s=>s.trim());
+const dueDays=parseFloat(p[2]),idle=parseFloat(p[5])||0,st=p[4]||'To Do';
+return{key:'TASK-'+(idx+1),summary:p[0]||'(untitled)',assignee:p[1]||'',
+due:isNaN(dueDays)?null:d(dueDays),priority:p[3]||'Medium',status:st,
+cat:/done/i.test(st)?'done':/progress|doing|review/i.test(st)?'indeterminate':'new',
+updated:d(-idle),blockedBy:p[6]?[p[6]]:[]};});}
+function importPaste(fromLink){const text=document.getElementById('paste').value;
+if(!text.trim()){document.getElementById('importMsg').textContent='⚠ Nothing to scan — paste at least one task line first (title alone is enough).';return}
+board=parseLines(text);boardSource='yours';selected=null;render();
+document.getElementById('importMsg').textContent=`✓ Scanned ${board.length} of your tasks locally. Top risk: ${ranked()[0]?ranked()[0].key+' '+ranked()[0].score+'/100':'—'}. The Quiet List up top is now yours.`;
+if(!fromLink)go('scan');}
+const EXAMPLES={
+github:`Fix flaky CI on main — fails 1 in 5 runs |  | -6 | Highest | In Progress | 11 |
+Docs: migration guide for v2 API | sam-dev | 5 | Medium | To Do | 18 |
+[bug] Export crashes on empty project |  | -2 | High | To Do | 4 |
+RFC: plugin system design | maintainer-jo | 14 | Medium | In Progress | 21 | RFC: plugin system design
+Upgrade CI runners to Node 22 | priya-k | 9 | Low | To Do | 1 |`,
+notion:`Q1 content calendar — first drafts |  | -4 | High | In Progress | 8 |
+Renew domain + SSL certs | Alex | 3 | Highest | To Do | 2 |
+Client onboarding checklist v3 |  | 7 | Medium | To Do | 15 |
+Book venue for team offsite | Jordan | -1 | High | In Progress | 6 | Finance approval for offsite budget
+Finance approval for offsite budget | Sam | 10 | Medium | To Do | 12 |`,
+linear:`ENG-482 Checkout latency p95 spike |  | -3 | Highest | In Progress | 9 |
+ENG-501 Migrate billing webhooks | Maya | 2 | High | In Progress | 1 |
+DES-118 Empty states for settings |  | 12 | Medium | To Do | 17 |
+ENG-455 SSO SAML for enterprise | Tom | 6 | High | In Progress | 5 | Legal review of SAML DPA
+Legal review of SAML DPA |  | 15 | Medium | To Do | 14 |`};
+function loadExample(name){document.getElementById('paste').value=EXAMPLES[name];importPaste();
+document.getElementById('importMsg').textContent='✓ Loaded the '+name+' preset — this is the scan. Now swap in 3 of your own tasks and hit “Scan my tasks”.';}
+function loadSeed(){board=seed();boardSource='demo';selected=null;render();
+document.getElementById('importMsg').textContent='Demo board restored.';
+history.replaceState(null,'',location.pathname+location.search);}
+function summaryText(){return 'StallSentinel scan:\n'+ranked().slice(0,5).map(i=>`• ${i.key} ${i.summary} — ${i.score}/100 (${i.band}): ${i.factors.map(x=>x.r).join('; ')||'healthy'}`).join('\n')}
+function chaseText(){return '🏮 The Quiet List — chase these first:\n'+ranked().slice(0,3).map((i,n)=>
+`${n+1}. ${i.key} ${i.summary} — ${i.score}/100 (${i.band}), owner: ${i.assignee||'UNASSIGNED'}. ${actions(i)[0]}`).join('\n')
++'\n— via StallSentinel, the agent that chases stalled work'}
+function boardToLines(){const t=now();
+return board.filter(i=>i.cat!=='done').map(i=>{
+const due=i.due?Math.round((Date.parse(i.due)-t)/DAY):'';
+const idle=Math.max(0,Math.round((t-Date.parse(i.updated))/DAY));
+return[i.summary,i.assignee,due,i.priority,i.status,idle,(i.blockedBy||[]).join(', ')].join(' | ');}).join('\n');}
+function shareLink(){const enc=btoa(unescape(encodeURIComponent(boardToLines())));
+return location.href.split('#')[0]+'#board='+enc;}
+function copyShareLink(){const link=shareLink();
+if(link.length>4000){toast('Board too big for a link — use Download report instead');return}
+copyText(link,'Board link copied — opens with this exact scan ✓');}
+async function shareScan(){const text=chaseText();
+if(navigator.share){try{await navigator.share({title:'StallSentinel — The Quiet List',text,url:location.href.split('#')[0]});return}catch(e){if(e.name==='AbortError')return}}
+copyText(text+'\n'+location.href.split('#')[0],'Scan copied — paste it anywhere ✓');}
+function downloadReport(){const r=ranked();
+const md=`# StallSentinel report\n\n${chaseText()}\n\n## Full ranking\n\n| Score | Task | Owner | Why |\n|---|---|---|---|\n`
++r.map(i=>`| ${i.score} (${i.band}) | ${i.key} ${i.summary.replace(/\|/g,'/')} | ${i.assignee||'UNASSIGNED'} | ${i.factors.map(x=>`+${x.p} ${x.r}`).join('; ')||'healthy'} |`).join('\n')
++`\n\n## Standup digest\n\n${digestText()}\n\n## Top nudge (${tone})\n\n${cur()?nudgeText(cur()):'—'}\n`;
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));
+a.download='stallsentinel-report.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+toast('Report downloaded ✓');}
+function feedbackText(){return `StallSentinel feedback (2-min test)
+Ranking believable? ${document.getElementById('fbBelieve').value}
+Where I hesitated: ${document.getElementById('fbStuck').value.trim()||'—'}
+Would use Monday if: ${document.getElementById('fbMonday').value.trim()||'—'}`;}
+function feedbackAskText(){return `StallSentinel is live — it ranks stalled tasks and drafts the chase-up message. 2-minute test: open the demo, tap the top Quiet List task, try a nudge tone, then paste 3 of your own tasks. Tell me: (1) was the ranking believable? (2) where did you hesitate? (3) what would make you use this Monday morning? The page has a “Copy my feedback note” button that formats your answers. Happy to return detailed feedback on yours.`;}
+let toastTimer;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';
+clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',2200);}
+async function copyText(s,msg){let ok=false;
+try{await navigator.clipboard.writeText(s);ok=true}catch(e){
+ const ta=document.createElement('textarea');ta.value=s;ta.style.position='fixed';ta.style.opacity='0';
+ document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove();}
+toast(ok?(msg||'Copied ✓'):'Copy blocked — long-press / select the text manually');}
+function say(who,text){const c=document.getElementById('chat');c.innerHTML+=`<div class="msg ${who}">${esc(text)}</div>`;c.scrollTop=c.scrollHeight}
+function ask(q){q=(q||'').trim();if(!q)return;say('user',q);document.getElementById('q').value='';
+const r=ranked(),top=r[0],s=q.toLowerCase();let a;
+if(/overload|workload|who/.test(s)){const m={};board.filter(i=>i.cat!=='done'&&i.assignee).forEach(i=>m[i.assignee]=(m[i.assignee]||0)+1);
+const rows=Object.entries(m).sort((x,y)=>y[1]-x[1]);
+a=rows.map(([n,c])=>`${n}: ${c} open`).join('\n')+`\nPlus ${r.filter(i=>!i.assignee).length} unassigned. ${rows[0]?rows[0][0]+' carries the most — check before assigning more.':''}`;}
+else if(/chase|today|first|priorit/.test(s))a='Chase these first:\n'+r.slice(0,3).map((i,n)=>`${n+1}. ${i.key} ${i.summary} (${i.score}/100) — ${actions(i)[0]}`).join('\n')+'\nTap any card and I’ll draft the message.';
+else if(/standup|digest|summary/.test(s))a=digestText();
+else if(/block/.test(s)){const b=r.filter(i=>i.blockedBy?.length);
+a=b.length?b.map(i=>`${i.key} “${i.summary}” is blocked by ${i.blockedBy.join(', ')} (${i.score}/100). Chase the blocker, not the blocked.`).join('\n'):'Nothing is explicitly blocked right now.';}
+else a=top?`Most at risk: ${top.key} “${top.summary}” at ${top.score}/100 (${top.band}).\nWhy: ${top.factors.map(x=>`+${x.p} ${x.r}`).join('; ')}.\nNext: ${actions(top)[0]}`:'Board is clear.';
+setTimeout(()=>say('agent',a),250);}
+/* init: shared board link wins over demo seed */
+board=seed();
+if(location.hash.startsWith('#board=')){try{
+ const text=decodeURIComponent(escape(atob(location.hash.slice(7))));
+ document.getElementById('paste').value=text;importPaste(true);
+ document.getElementById('importMsg').textContent='✓ Loaded a shared board from the link — scanned locally, nothing uploaded.';
+}catch(e){render();}}
+else render();
+say('agent','Hi, I’m StallSentinel 🛷 I scanned the '+(boardSource==='demo'?'demo':'shared')+' board: '+ranked().filter(i=>i.band==='critical').length+' critical, '+ranked().filter(i=>!i.assignee).length+' unassigned. Ask me what to chase — or paste your own tasks and I’ll scan those instead.');
+</script></body></html>
