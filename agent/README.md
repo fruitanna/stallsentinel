@@ -8,16 +8,18 @@ updated: -9d | priority: high`).
 
 ## Agentverse / ASI:One
 
-- Agent name: `StallSentinel`  <!-- TODO(parent): confirm exact name after registration -->
-- Agent handle: `@StallSentinel`  <!-- TODO(parent): confirm -->
-- Agent address: `PENDING-REGISTRATION`  <!-- TODO(parent): paste agent1q... address from Agentverse dashboard; Fetch brief requires name+address in this public README -->
+- Agent name: `StallSentinel`
+- Agent handle: `@stallsentinel`
+- Agent address: `agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9`
+- ASI:One: https://asi1.ai/ai/agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9
 - Chat: search StallSentinel in ASI:One (asi1.ai, Agents toggle ON) or use
   "Chat with Agent" on the Agentverse dashboard.
 
 Status: logic + chat-protocol shapes smoke-tested locally against
 uagents 0.26.1 / uagents-core 0.4.12 (`test_agent.py` PASS, 2026-12-13);
-Agentverse deployment + ASI:One discovery UNVERIFIED until registered,
-started, and chatted with — see `../DEPLOY_FETCH.md`.
+Agentverse hosted agent deployed 2026-12-14 (Generate Agent from the
+functional description, not a verbatim paste of agent.py; ASI:One page
+live and re-checked 2026-12-17).
 
 ## Run / test locally
 

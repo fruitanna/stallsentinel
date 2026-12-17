@@ -3,6 +3,15 @@
 Daily entries during Merry Shipmas week (Dec 13–20, 2026). Progress is the
 point: this log includes what hasn't happened yet, marked as such.
 
+## 2026-12-17 — Agentverse proof links filled in
+
+- Hosted agent (deployed 2026-12-14) now linked from README, agent README
+  and the live page: handle `@stallsentinel`, address
+  `agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9`,
+  ASI:One https://asi1.ai/ai/agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9
+- Honest status unchanged: **0 outside users logged** as of 2026-12-17;
+  2/2/1 peer-feedback change not shipped yet (v1.0 slot still reserved).
+
 ## 2026-12-13 — v0.4, public live link
 
 - **Public repo + live demo**: https://fruitanna.github.io/stallsentinel/

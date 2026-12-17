@@ -53,8 +53,9 @@ ask it "what is most at risk?", "what is blocked?", or "draft a nudge", or
 paste your own board.
 
 - Agent name: `StallSentinel`
-- Agentverse profile: _deployment in progress — link lands here the moment
-  the hosted agent is registered and running_
+- Agent handle: `@stallsentinel`
+- Agent address: `agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9`
+- ASI:One: https://asi1.ai/ai/agent1qftxqwugg7h45e3npy0t25e55sl4lsxdjr22glhc7ytxgvtplj43wzgcyu9
 - Agent code: [`agent/agent.py`](agent/agent.py) (single file, stdlib +
   `uagents` only, no API key — scoring is deterministic, no LLM)
 - Run/test locally: `pip install uagents && python agent/test_agent.py`
@@ -64,8 +65,7 @@ paste your own board.
 Honest ledger, updated daily. Peer builders testing each other at the event
 do **not** count as outside users, and we won't pretend they do.
 
-- **Outside users so far: 0** (as of 2026-12-13, the day the live link went
-  public). First outside tester gets slot 1 below — with their permission,
+- **Outside users so far: 0** (as of 2026-12-17; live link public since 2026-12-13). First outside tester gets slot 1 below — with their permission,
   their words verbatim, no inflation.
 
 | # | Date | Who (handle + channel) | What they ran | Verbatim feedback |
